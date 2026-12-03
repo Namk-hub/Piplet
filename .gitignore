@@ -1,3 +1,15 @@
-.neon
+# Dependencies
 node_modules/
-.env.local
+**/node_modules/
+
+# Next.js
+.next/
+**/.next/
+
+# Environment
+.env*
+!.env.example
+
+# Build
+dist/
+build/
