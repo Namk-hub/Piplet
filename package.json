@@ -15,21 +15,22 @@
     "@neon/env": "^2.1.19",
     "@neondatabase/serverless": "^1.2.2",
     "dotenv": "^18.0.10",
-    "pg": "^8.23.1",
     "next": "16.5.0",
+    "pg": "^8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "rss-parser": "^3.13.0"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 
 
 -- 1. SOURCES TABLE
-CREATE TABLE sources (
+CREATE TABLE IF NOT EXISTS sources (
     id BIGSERIAL PRIMARY KEY,
     name TEXT UNIQUE NOT NULL,
     type TEXT,
@@ -13,7 +13,7 @@ CREATE TABLE sources (
 
 
 -- 2. ARTICLES TABLE
-CREATE TABLE articles (
+CREATE TABLE IF NOT EXISTS articles (
     id BIGSERIAL PRIMARY KEY,
     canonical_url TEXT UNIQUE NOT NULL,
     title TEXT NOT NULL,
@@ -26,7 +26,7 @@ CREATE TABLE articles (
 
 
 -- 3. SIGHTINGS TABLE
-CREATE TABLE sightings (
+CREATE TABLE IF NOT EXISTS sightings (
     id BIGSERIAL PRIMARY KEY,
     article_id BIGINT REFERENCES articles(id),
     source_id BIGINT REFERENCES sources(id),
@@ -40,7 +40,7 @@ CREATE TABLE sightings (
 
 
 -- 4. SUMMARIES TABLE
-CREATE TABLE summaries (
+CREATE TABLE IF NOT EXISTS summaries (
     article_id BIGINT PRIMARY KEY REFERENCES articles(id),
     text TEXT,
     why_it_matters TEXT,
@@ -50,14 +50,14 @@ CREATE TABLE summaries (
 
 
 -- 5. TOPICS TABLE
-CREATE TABLE topics (
+CREATE TABLE IF NOT EXISTS topics (
     id BIGSERIAL PRIMARY KEY,
     name TEXT UNIQUE NOT NULL
 );
 
 
 -- 6. ARTICLE_TOPICS TABLE
-CREATE TABLE article_topics (
+CREATE TABLE IF NOT EXISTS article_topics (
     article_id BIGINT REFERENCES articles(id),
     topic_id BIGINT REFERENCES topics(id),
 
@@ -68,16 +68,16 @@ CREATE TABLE article_topics (
 -- 7. INDEXES
 
 -- Quickly retrieve recently discovered articles
-CREATE INDEX idx_articles_first_seen
+CREATE INDEX IF NOT EXISTS idx_articles_first_seen
 ON articles(first_seen_at DESC);
 
 
 -- Quickly find sightings belonging to an article
-CREATE INDEX idx_sightings_article_id
+CREATE INDEX IF NOT EXISTS idx_sightings_article_id
 ON sightings(article_id);
 
 
 -- Vector similarity search using cosine distance
-CREATE INDEX idx_articles_embedding
+CREATE INDEX IF NOT EXISTS idx_articles_embedding
 ON articles
 USING hnsw (embedding vector_cosine_ops);
