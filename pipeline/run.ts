@@ -1,9 +1,32 @@
 import "dotenv/config";
 import { pool, query } from "../lib/db";
+import {
+  enrichArticle,
+  loadTopicMap,
+  type ArticleToEnrich,
+} from "../lib/enrich";
+import { sleep } from "../lib/http";
 import { normalizeUrl } from "../lib/url";
 import { collectHn } from "./collectors/hn";
 import { collectRss } from "./collectors/rss";
 import type { RawItem } from "./collectors/types";
+
+const DEFAULT_ENRICH_LIMIT = 30;
+const DEFAULT_ENRICH_DELAY_MS = 500;
+
+function getPositiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function getNonNegativeIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
 
 async function loadSourceMap(): Promise<Map<string, number>> {
   const result = await query("SELECT id, name FROM sources");
@@ -94,6 +117,65 @@ async function upsertItem(
   return { articleId, isNew };
 }
 
+async function loadArticlesToEnrich(limit: number): Promise<ArticleToEnrich[]> {
+  const result = await query(
+    `SELECT a.id, a.canonical_url, a.title, a.content
+     FROM articles a
+     LEFT JOIN summaries s ON s.article_id = a.id
+     WHERE s.article_id IS NULL
+     ORDER BY a.first_seen_at DESC, a.id DESC
+     LIMIT $1`,
+    [limit]
+  );
+
+  return result.rows.map((row) => ({
+    id: Number(row.id),
+    canonicalUrl: String(row.canonical_url),
+    title: String(row.title),
+    content: row.content === null || row.content === undefined ? null : String(row.content),
+  }));
+}
+
+async function enrichPendingArticles() {
+  const limit = getPositiveIntEnv("ENRICH_LIMIT", DEFAULT_ENRICH_LIMIT);
+  const delayMs = getNonNegativeIntEnv(
+    "ENRICH_DELAY_MS",
+    DEFAULT_ENRICH_DELAY_MS
+  );
+
+  const pending = await loadArticlesToEnrich(limit);
+  if (pending.length === 0) {
+    console.log("[pipeline] Enrichment: no articles pending enrichment");
+    return;
+  }
+
+  const topicMap = await loadTopicMap();
+  let succeeded = 0;
+  let failed = 0;
+
+  for (let i = 0; i < pending.length; i++) {
+    if (i > 0 && delayMs > 0) {
+      await sleep(delayMs);
+    }
+
+    const article = pending[i];
+    try {
+      await enrichArticle(article, topicMap);
+      succeeded += 1;
+    } catch (err) {
+      failed += 1;
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(
+        `[pipeline] Enrichment failed for article ${article.id} ("${article.title}"): ${message}`
+      );
+    }
+  }
+
+  console.log(
+    `[pipeline] Enrichment: attempted=${pending.length}, succeeded=${succeeded}, failed=${failed}`
+  );
+}
+
 async function runPipeline() {
   try {
     const sourceMap = await loadSourceMap();
@@ -124,6 +206,8 @@ async function runPipeline() {
     console.log(
       `[pipeline] Summary: items fetched=${items.length}, new articles=${newArticleIds.size}, existing articles updated=${existingArticleIds.size}`
     );
+
+    await enrichPendingArticles();
   } catch (error) {
     console.error("[pipeline] Ingestion failed:", error);
     process.exitCode = 1;
