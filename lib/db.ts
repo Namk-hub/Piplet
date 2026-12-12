@@ -1,5 +1,5 @@
 
-import { Pool } from "pg";
+import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 // Create a connection pool
 export const pool = new Pool({
@@ -7,6 +7,9 @@ export const pool = new Pool({
 });
 
 // Reusable query helper
-export function query(text: string, params?: unknown[]) {
-  return pool.query(text, params);
+export function query<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params?: unknown[]
+): Promise<QueryResult<T>> {
+  return pool.query<T>(text, params);
 }
