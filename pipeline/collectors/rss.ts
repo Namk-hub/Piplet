@@ -12,6 +12,7 @@ export const DEFAULT_MIN_PUBLISHED_DATE = new Date("2000-01-01T00:00:00.000Z");
 export interface RssCollectOptions {
   maxItemsPerFeed?: number;
   minPublishedDate?: Date;
+  onFeedError?: (feed: FeedConfig, error: unknown) => void;
 }
 
 function parseDate(raw?: string): Date | null {
@@ -111,6 +112,7 @@ export async function collectRss(
       try {
         return await fetchFeed(parser, feed, options);
       } catch (err) {
+        options.onFeedError?.(feed, err);
         const message = err instanceof Error ? err.message : String(err);
         console.error(`[rss] Skipping broken feed ${feed.sourceName} (${feed.url}): ${message}`);
         return [];
