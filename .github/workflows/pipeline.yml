@@ -1,0 +1,64 @@
+# Purpose: Runs the ingestion and enrichment pipeline every hour (and on manual trigger) via GitHub Actions.
+
+name: Ingestion & Enrichment Pipeline
+
+on:
+  schedule:
+    # Run at minute 0 of every hour (UTC).
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      enrich_limit:
+        description: "Max pending articles to enrich in this manual run"
+        required: false
+        default: "50"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: piplet-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate required secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Missing repository secret DATABASE_URL"
+            exit 1
+          fi
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Missing repository secret GEMINI_API_KEY"
+            exit 1
+          fi
+
+      - name: Run pipeline (collect + upsert + enrich)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_PROVIDER: gemini
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          ENRICH_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.enrich_limit || '50' }}
+          ENRICH_DELAY_MS: "500"
+        run: npm run pipeline:run
