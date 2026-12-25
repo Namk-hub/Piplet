@@ -1,3 +1,5 @@
+// Purpose: Provider-agnostic LLM text generation client supporting Gemini and Ollama.
+
 import { postJsonWithRetry } from "./http";
 
 export type LlmProvider = "ollama" | "gemini";
@@ -9,7 +11,7 @@ export interface GenerateOptions {
 
 const DEFAULT_OLLAMA_URL = "http://localhost:11434";
 const OLLAMA_MODEL = "gemma4:e2b";
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_RETRIES = 2;

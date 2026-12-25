@@ -1,3 +1,5 @@
+// Purpose: GET /api/feed — paginated articles with source/topic/summarized filters and recent/top sorting.
+
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import {

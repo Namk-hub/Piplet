@@ -1,3 +1,5 @@
+// Purpose: Shared RawItem interface returned by all source collectors.
+
 export interface RawItem {
   title: string;
   url: string;

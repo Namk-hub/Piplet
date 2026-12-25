@@ -1,3 +1,5 @@
+// Purpose: Extracts full article text, generates validated LLM summary/topics JSON, embeds it, and saves atomically.
+
 import { Readability } from "@mozilla/readability";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { pool, query } from "./db";

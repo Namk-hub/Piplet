@@ -1,3 +1,5 @@
+// Purpose: Declarative list of RSS/Atom feeds to ingest (sourceName must match seeded sources).
+
 export interface FeedConfig {
   sourceName: string;
   url: string;

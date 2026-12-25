@@ -1,4 +1,6 @@
 
+// Purpose: Reads and executes db/schema.sql against DATABASE_URL to create tables and indexes.
+
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";

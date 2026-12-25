@@ -1,3 +1,5 @@
+// Purpose: JSON POST helper with timeouts, exponential backoff retries, HttpError, and sleep().
+
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

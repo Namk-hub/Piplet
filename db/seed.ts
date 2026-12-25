@@ -1,4 +1,6 @@
 
+// Purpose: Idempotently seeds the initial news sources and fixed topic taxonomy.
+
 import "dotenv/config";
 import { query, pool } from "../lib/db";
 

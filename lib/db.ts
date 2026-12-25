@@ -1,4 +1,6 @@
 
+// Purpose: Shared PostgreSQL connection pool and typed query() helper.
+
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 
 // Create a connection pool

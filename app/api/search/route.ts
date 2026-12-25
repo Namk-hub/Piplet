@@ -1,3 +1,5 @@
+// Purpose: GET /api/search — hybrid pgvector + keyword search with automatic keyword-only fallback.
+
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { embed } from "@/lib/embeddings";
