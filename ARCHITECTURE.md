@@ -109,3 +109,14 @@ npm run smoke:api        # requires `npm run dev` (or set API_BASE_URL)
 # Full ingestion + enrichment run
 npm run pipeline:run
 ```
+
+## Automation (GitHub Actions)
+
+[`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) runs `npm run pipeline:run` automatically every 8 hours (`0 */8 * * *`) with `ENRICH_LIMIT=15` and `ENRICH_DELAY_MS=1500` (and supports manual runs via **Actions → Ingestion & Enrichment Pipeline → Run workflow**).
+
+Required GitHub repository secrets (**Settings → Secrets and variables → Actions → Secrets**):
+- `DATABASE_URL` — Neon Postgres connection string (prefer `?sslmode=verify-full`)
+- `GEMINI_API_KEY` — Gemini API key
+
+Optional GitHub repository variable (**Variables** tab):
+- `GEMINI_MODEL` — defaults to `gemini-3.5-flash-lite`
