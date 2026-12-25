@@ -167,8 +167,9 @@ async function enrichPendingArticles() {
     const article = pending[i];
     const progress = `[${i + 1}/${pending.length}]`;
     const startedAt = Date.now();
+    const safeTitle = JSON.stringify(article.title);
     console.log(
-      `[pipeline] ${progress} Enriching #${article.id}: "${article.title}"`
+      `[pipeline] ${progress} Enriching #${article.id}: ${safeTitle}`
     );
 
     try {
@@ -181,7 +182,7 @@ async function enrichPendingArticles() {
       failed += 1;
       const message = err instanceof Error ? err.message : String(err);
       console.error(
-        `[pipeline] ${progress} Enrichment failed for article ${article.id} ("${article.title}"): ${message}`
+        `[pipeline] ${progress} Enrichment failed for article ${article.id} (${safeTitle}): ${message}`
       );
     }
   }

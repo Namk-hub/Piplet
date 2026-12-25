@@ -78,7 +78,7 @@ scripts/smoke/            Live per-file smoke checks (hits real DB / APIs)
 | `DATABASE_URL` | Yes | — | `lib/db.ts`, `db/*`, `pipeline/run.ts`, `app/api/*` |
 | `GEMINI_API_KEY` | Yes (for embeddings & Gemini LLM) | — | `lib/embeddings.ts`, `lib/llm.ts` |
 | `LLM_PROVIDER` | No | `gemini` | `lib/llm.ts` (`gemini` or `ollama`) |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | `lib/llm.ts` |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | `lib/llm.ts` |
 | `OLLAMA_URL` | No | `http://localhost:11434` | `lib/llm.ts` (uses `gemma4:e2b`) |
 | `ENRICH_LIMIT` | No | `30` | `pipeline/run.ts` |
 | `ENRICH_DELAY_MS` | No | `500` | `pipeline/run.ts` |
