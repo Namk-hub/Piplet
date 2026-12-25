@@ -10,14 +10,14 @@
     "db:migrate": "tsx db/migrate.ts",
     "db:seed": "tsx db/seed.ts",
     "pipeline:run": "tsx pipeline/run.ts",
-    "test": "tsx --test tests/*.test.ts",
-    "smoke:db": "tsx scripts/smoke/db.smoke.ts",
-    "smoke:hn": "tsx scripts/smoke/hn.smoke.ts",
-    "smoke:rss": "tsx scripts/smoke/rss.smoke.ts",
-    "smoke:extract": "tsx scripts/smoke/extract.smoke.ts",
-    "smoke:llm": "tsx scripts/smoke/llm.smoke.ts",
-    "smoke:embeddings": "tsx scripts/smoke/embeddings.smoke.ts",
-    "smoke:api": "tsx scripts/smoke/api.smoke.ts"
+    "test": "tsx --test tests/unit/*.test.ts",
+    "smoke:db": "tsx tests/smoke/db.smoke.ts",
+    "smoke:hn": "tsx tests/smoke/hn.smoke.ts",
+    "smoke:rss": "tsx tests/smoke/rss.smoke.ts",
+    "smoke:extract": "tsx tests/smoke/extract.smoke.ts",
+    "smoke:llm": "tsx tests/smoke/llm.smoke.ts",
+    "smoke:embeddings": "tsx tests/smoke/embeddings.smoke.ts",
+    "smoke:api": "tsx tests/smoke/api.smoke.ts"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

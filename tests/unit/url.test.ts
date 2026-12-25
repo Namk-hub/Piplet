@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeUrl } from "../lib/url";
+import { normalizeUrl } from "../../lib/url";
 
 describe("normalizeUrl", () => {
   it("strips tracking params, utm_* params, fragment, and trailing slashes", () => {

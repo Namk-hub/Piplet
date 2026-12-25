@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeVector } from "../lib/embeddings";
+import { normalizeVector } from "../../lib/embeddings";
 
 describe("normalizeVector", () => {
   it("normalizes a non-zero vector to unit L2 length without mutating input", () => {

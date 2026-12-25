@@ -53,22 +53,22 @@ app/                      Next.js 16 App Router
 ├── page.tsx              Home page (starter placeholder — UI not built yet)
 └── globals.css           Tailwind v4 stylesheet
 
-tests/                    Offline unit tests (no DB or network required)
-├── url.test.ts           lib/url.ts
-├── http.test.ts          lib/http.ts
-├── embeddings.test.ts    lib/embeddings.ts
-├── enrich.test.ts        lib/enrich.ts (pure parsing & validation helpers)
-├── queries.test.ts       lib/queries.ts
-└── rss.test.ts           pipeline/collectors/rss.ts (date floor, sorting, cap)
-
-scripts/smoke/            Live per-file smoke checks (hits real DB / APIs)
-├── db.smoke.ts           DB connection, pgvector check, table & enrichment counts
-├── hn.smoke.ts           Live test of pipeline/collectors/hn.ts
-├── rss.smoke.ts          Live test of pipeline/collectors/rss.ts
-├── extract.smoke.ts      Live test of Readability/JSDOM extraction in lib/enrich.ts
-├── llm.smoke.ts          Live test of lib/llm.ts (configured LLM_PROVIDER)
-├── embeddings.smoke.ts   Live test of lib/embeddings.ts (Gemini 768-d embedding)
-└── api.smoke.ts          Live check of all 4 /api/* endpoints against a running server
+tests/                    All test suites (offline unit + live smoke)
+├── unit/                 Offline unit tests (*.test.ts, no DB/network)
+│   ├── url.test.ts       lib/url.ts
+│   ├── http.test.ts      lib/http.ts
+│   ├── embeddings.test.ts lib/embeddings.ts
+│   ├── enrich.test.ts    lib/enrich.ts (pure parsing & validation helpers)
+│   ├── queries.test.ts   lib/queries.ts
+│   └── rss.test.ts       pipeline/collectors/rss.ts (date floor, sorting, cap)
+└── smoke/                Live per-file smoke checks (*.smoke.ts, real DB/APIs)
+    ├── db.smoke.ts       DB connection, pgvector check, table & enrichment counts
+    ├── hn.smoke.ts       Live test of pipeline/collectors/hn.ts
+    ├── rss.smoke.ts      Live test of pipeline/collectors/rss.ts
+    ├── extract.smoke.ts  Live test of Readability/JSDOM extraction in lib/enrich.ts
+    ├── llm.smoke.ts      Live test of lib/llm.ts (configured LLM_PROVIDER)
+    ├── embeddings.smoke.ts Live test of lib/embeddings.ts (Gemini 768-d embedding)
+    └── api.smoke.ts      Live check of all 4 /api/* endpoints against a running server
 ```
 
 ## Environment Variables
