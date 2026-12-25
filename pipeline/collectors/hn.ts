@@ -1,3 +1,5 @@
+// Purpose: Fetches recent AI-related Hacker News stories (>30 points, last 48h) via the Algolia API.
+
 import type { RawItem } from "./types";
 
 const HN_ALGOLIA_ENDPOINT = "https://hn.algolia.com/api/v1/search_by_date";

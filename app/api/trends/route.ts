@@ -1,3 +1,5 @@
+// Purpose: GET /api/trends — returns trending topics and stories ranked by velocity score in a recent window.
+
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { parseClampedInt } from "@/lib/queries";

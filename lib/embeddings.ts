@@ -1,3 +1,5 @@
+// Purpose: Generates validated, L2-normalized 768-dim embeddings via Gemini gemini-embedding-001.
+
 import { postJsonWithRetry } from "./http";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";

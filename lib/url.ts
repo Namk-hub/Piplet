@@ -1,3 +1,5 @@
+// Purpose: Normalizes URLs into a canonical form for deduplicating articles across sources.
+
 const TRACKING_PARAMS = new Set([
   "fbclid",
   "gclid",

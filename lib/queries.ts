@@ -1,3 +1,5 @@
+// Purpose: Shared SQL query fragments, parameterized filters, and row mappers for article API routes.
+
 import { query } from "./db";
 
 export interface ArticleSighting {

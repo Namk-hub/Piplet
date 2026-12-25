@@ -1,3 +1,5 @@
+// Purpose: GET /api/sources — returns all sources with distinct article counts from sightings.
+
 import { NextResponse, connection } from "next/server";
 import { query } from "@/lib/db";
 

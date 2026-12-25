@@ -1,3 +1,5 @@
+// Purpose: Orchestrates the full ingestion run: collect HN/RSS, deduplicate and upsert to Postgres, and enrich pending articles.
+
 import "dotenv/config";
 import { pool, query } from "../lib/db";
 import {
@@ -153,20 +155,33 @@ async function enrichPendingArticles() {
   let succeeded = 0;
   let failed = 0;
 
+  console.log(
+    `[pipeline] Enrichment: starting ${pending.length} article(s) (limit=${limit}, delay=${delayMs}ms)`
+  );
+
   for (let i = 0; i < pending.length; i++) {
     if (i > 0 && delayMs > 0) {
       await sleep(delayMs);
     }
 
     const article = pending[i];
+    const progress = `[${i + 1}/${pending.length}]`;
+    const startedAt = Date.now();
+    console.log(
+      `[pipeline] ${progress} Enriching #${article.id}: "${article.title}"`
+    );
+
     try {
-      await enrichArticle(article, topicMap);
+      const result = await enrichArticle(article, topicMap);
       succeeded += 1;
+      console.log(
+        `[pipeline] ${progress} Enriched #${article.id} in ${Date.now() - startedAt}ms (topics=${result.topics.join(", ")})`
+      );
     } catch (err) {
       failed += 1;
       const message = err instanceof Error ? err.message : String(err);
       console.error(
-        `[pipeline] Enrichment failed for article ${article.id} ("${article.title}"): ${message}`
+        `[pipeline] ${progress} Enrichment failed for article ${article.id} ("${article.title}"): ${message}`
       );
     }
   }

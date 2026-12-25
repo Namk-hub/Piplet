@@ -1,9 +1,18 @@
+// Purpose: Fetches and parses configured RSS/Atom feeds with per-feed error isolation, min-date filtering, and item capping.
+
 import Parser from "rss-parser";
 import { RSS_FEEDS, type FeedConfig } from "./feeds";
 import type { RawItem } from "./types";
 
 const USER_AGENT = "piplet-news-aggregator/0.1 (+https://github.com/piplet)";
 const FETCH_TIMEOUT_MS = 15_000;
+export const DEFAULT_MAX_ITEMS_PER_FEED = 50;
+export const DEFAULT_MIN_PUBLISHED_DATE = new Date("2000-01-01T00:00:00.000Z");
+
+export interface RssCollectOptions {
+  maxItemsPerFeed?: number;
+  minPublishedDate?: Date;
+}
 
 function parseDate(raw?: string): Date | null {
   if (!raw) return null;
@@ -17,7 +26,34 @@ function cleanSnippet(raw?: string): string | undefined {
   return cleaned || undefined;
 }
 
-async function fetchFeed(parser: Parser, feed: FeedConfig): Promise<RawItem[]> {
+/**
+ * Drops items published before `minPublishedDate` (when a date exists),
+ * sorts newest-first, and caps the result to `maxItems`.
+ */
+export function filterAndCapItems(
+  items: RawItem[],
+  maxItems: number = DEFAULT_MAX_ITEMS_PER_FEED,
+  minPublishedDate: Date = DEFAULT_MIN_PUBLISHED_DATE
+): RawItem[] {
+  const minTime = minPublishedDate.getTime();
+  const filtered = items.filter(
+    (item) => item.publishedAt === null || item.publishedAt.getTime() >= minTime
+  );
+
+  filtered.sort((a, b) => {
+    const aTime = a.publishedAt?.getTime() ?? -Infinity;
+    const bTime = b.publishedAt?.getTime() ?? -Infinity;
+    return bTime - aTime;
+  });
+
+  return maxItems > 0 ? filtered.slice(0, maxItems) : [];
+}
+
+async function fetchFeed(
+  parser: Parser,
+  feed: FeedConfig,
+  options: RssCollectOptions
+): Promise<RawItem[]> {
   const res = await fetch(feed.url, {
     headers: {
       "User-Agent": USER_AGENT,
@@ -50,7 +86,11 @@ async function fetchFeed(parser: Parser, feed: FeedConfig): Promise<RawItem[]> {
     });
   }
 
-  return items;
+  return filterAndCapItems(
+    items,
+    options.maxItemsPerFeed ?? DEFAULT_MAX_ITEMS_PER_FEED,
+    options.minPublishedDate ?? DEFAULT_MIN_PUBLISHED_DATE
+  );
 }
 
 /**
@@ -58,7 +98,8 @@ async function fetchFeed(parser: Parser, feed: FeedConfig): Promise<RawItem[]> {
  * Broken feeds are logged and skipped without failing the rest of the run.
  */
 export async function collectRss(
-  feeds: FeedConfig[] = RSS_FEEDS
+  feeds: FeedConfig[] = RSS_FEEDS,
+  options: RssCollectOptions = {}
 ): Promise<RawItem[]> {
   const parser = new Parser({
     headers: { "User-Agent": USER_AGENT },
@@ -68,7 +109,7 @@ export async function collectRss(
   const results = await Promise.all(
     feeds.map(async (feed) => {
       try {
-        return await fetchFeed(parser, feed);
+        return await fetchFeed(parser, feed, options);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         console.error(`[rss] Skipping broken feed ${feed.sourceName} (${feed.url}): ${message}`);

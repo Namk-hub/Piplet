@@ -1,4 +1,6 @@
 
+-- Purpose: Core PostgreSQL + pgvector schema (sources, articles, sightings, summaries, topics, article_topics).
+
 -- Enable pgvector extension for vector embeddings
 CREATE EXTENSION IF NOT EXISTS vector;
 
