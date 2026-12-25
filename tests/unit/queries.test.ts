@@ -7,7 +7,7 @@ import {
   mapArticleRow,
   parseClampedInt,
   type ArticleBaseRow,
-} from "../lib/queries";
+} from "../../lib/queries";
 
 describe("parseClampedInt", () => {
   it("falls back when null, empty, or non-numeric", () => {

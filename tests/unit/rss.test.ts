@@ -2,8 +2,8 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { filterAndCapItems } from "../pipeline/collectors/rss";
-import type { RawItem } from "../pipeline/collectors/types";
+import { filterAndCapItems } from "../../pipeline/collectors/rss";
+import type { RawItem } from "../../pipeline/collectors/types";
 
 function makeItem(title: string, date: string | null): RawItem {
   return {

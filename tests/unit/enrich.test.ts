@@ -6,7 +6,7 @@ import {
   countWords,
   parseAndValidateEnrichment,
   truncateToWords,
-} from "../lib/enrich";
+} from "../../lib/enrich";
 
 const ALLOWED_TOPICS = [
   "agents",

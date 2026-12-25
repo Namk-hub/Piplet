@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { HttpError, postJsonWithRetry } from "../lib/http";
+import { HttpError, postJsonWithRetry } from "../../lib/http";
 
 const originalFetch = globalThis.fetch;
 
