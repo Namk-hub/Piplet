@@ -9,6 +9,7 @@ import {
 } from "../lib/enrich";
 import { sleep } from "../lib/http";
 import { normalizeUrl } from "../lib/url";
+import { RSS_FEEDS } from "./collectors/feeds";
 import { collectHn } from "./collectors/hn";
 import { collectRss } from "./collectors/rss";
 import type { RawItem } from "./collectors/types";
@@ -39,10 +40,15 @@ async function loadSourceMap(): Promise<Map<string, number>> {
   return map;
 }
 
-async function collectAll(): Promise<RawItem[]> {
+async function collectAll(): Promise<{ items: RawItem[]; failedSources: string[] }> {
+  const failedSources: string[] = [];
   const [hnResult, rssResult] = await Promise.allSettled([
     collectHn(),
-    collectRss(),
+    collectRss(RSS_FEEDS, {
+      onFeedError: (feed) => {
+        failedSources.push(feed.sourceName);
+      },
+    }),
   ]);
 
   const items: RawItem[] = [];
@@ -50,16 +56,18 @@ async function collectAll(): Promise<RawItem[]> {
   if (hnResult.status === "fulfilled") {
     items.push(...hnResult.value);
   } else {
+    failedSources.push("hackernews");
     console.error("[pipeline] Hacker News collector failed:", hnResult.reason);
   }
 
   if (rssResult.status === "fulfilled") {
     items.push(...rssResult.value);
   } else {
+    failedSources.push("rss");
     console.error("[pipeline] RSS collector failed:", rssResult.reason);
   }
 
-  return items;
+  return { items, failedSources };
 }
 
 async function upsertItem(
@@ -138,7 +146,11 @@ async function loadArticlesToEnrich(limit: number): Promise<ArticleToEnrich[]> {
   }));
 }
 
-async function enrichPendingArticles() {
+async function enrichPendingArticles(): Promise<{
+  attempted: number;
+  succeeded: number;
+  failed: number;
+}> {
   const limit = getPositiveIntEnv("ENRICH_LIMIT", DEFAULT_ENRICH_LIMIT);
   const delayMs = getNonNegativeIntEnv(
     "ENRICH_DELAY_MS",
@@ -148,7 +160,7 @@ async function enrichPendingArticles() {
   const pending = await loadArticlesToEnrich(limit);
   if (pending.length === 0) {
     console.log("[pipeline] Enrichment: no articles pending enrichment");
-    return;
+    return { attempted: 0, succeeded: 0, failed: 0 };
   }
 
   const topicMap = await loadTopicMap();
@@ -190,12 +202,13 @@ async function enrichPendingArticles() {
   console.log(
     `[pipeline] Enrichment: attempted=${pending.length}, succeeded=${succeeded}, failed=${failed}`
   );
+  return { attempted: pending.length, succeeded, failed };
 }
 
 async function runPipeline() {
   try {
     const sourceMap = await loadSourceMap();
-    const items = await collectAll();
+    const { items, failedSources } = await collectAll();
 
     const newArticleIds = new Set<number>();
     const existingArticleIds = new Set<number>();
@@ -220,10 +233,23 @@ async function runPipeline() {
     }
 
     console.log(
-      `[pipeline] Summary: items fetched=${items.length}, new articles=${newArticleIds.size}, existing articles updated=${existingArticleIds.size}`
+      `[pipeline] Summary: items fetched=${items.length}, new articles=${newArticleIds.size}, existing articles updated=${existingArticleIds.size}, failed sources=${failedSources.length}`
     );
 
-    await enrichPendingArticles();
+    const enrichStats = await enrichPendingArticles();
+
+    const issues: string[] = [];
+    if (failedSources.length > 0) {
+      issues.push(`failed sources: ${failedSources.join(", ")}`);
+    }
+    if (enrichStats.attempted > 0 && enrichStats.succeeded === 0) {
+      issues.push(`all ${enrichStats.attempted} enrichment attempt(s) failed`);
+    }
+
+    if (issues.length > 0) {
+      console.error(`[pipeline] Run finished degraded — ${issues.join("; ")}`);
+      process.exitCode = 1;
+    }
   } catch (error) {
     console.error("[pipeline] Ingestion failed:", error);
     process.exitCode = 1;
