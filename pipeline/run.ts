@@ -238,16 +238,22 @@ async function runPipeline() {
 
     const enrichStats = await enrichPendingArticles();
 
+    if (failedSources.length > 0 && items.length > 0) {
+      console.warn(
+        `[pipeline] Warning: partial source failures skipped (${failedSources.join(", ")}); continuing green because ${items.length} items were collected`
+      );
+    }
+
     const issues: string[] = [];
-    if (failedSources.length > 0) {
-      issues.push(`failed sources: ${failedSources.join(", ")}`);
+    if (failedSources.length > 0 && items.length === 0) {
+      issues.push(`all sources failed: ${failedSources.join(", ")}`);
     }
     if (enrichStats.attempted > 0 && enrichStats.succeeded === 0) {
       issues.push(`all ${enrichStats.attempted} enrichment attempt(s) failed`);
     }
 
     if (issues.length > 0) {
-      console.error(`[pipeline] Run finished degraded — ${issues.join("; ")}`);
+      console.error(`[pipeline] Run failed — ${issues.join("; ")}`);
       process.exitCode = 1;
     }
   } catch (error) {

@@ -13,6 +13,9 @@ async function seed() {
       ["openai-news", "blog"],
       ["import-ai", "newsletter"],
       ["simon-willison", "blog"],
+      ["google-deepmind", "blog"],
+      ["arxiv-ai", "research"],
+      ["techcrunch-ai", "news"],
     ];
 
     // Insert sources
