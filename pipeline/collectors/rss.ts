@@ -4,7 +4,7 @@ import Parser from "rss-parser";
 import { RSS_FEEDS, type FeedConfig } from "./feeds";
 import type { RawItem } from "./types";
 
-const USER_AGENT = "piplet-news-aggregator/0.1 (+https://github.com/piplet)";
+const USER_AGENT = "Mozilla/5.0 (compatible; Piplet/0.1; +https://github.com/Namk-hub/Piplet)";
 const FETCH_TIMEOUT_MS = 15_000;
 export const DEFAULT_MAX_ITEMS_PER_FEED = 50;
 export const DEFAULT_MIN_PUBLISHED_DATE = new Date("2000-01-01T00:00:00.000Z");
@@ -60,6 +60,7 @@ async function fetchFeed(
       "User-Agent": USER_AGENT,
       Accept:
         "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
