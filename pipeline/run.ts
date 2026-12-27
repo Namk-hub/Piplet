@@ -16,6 +16,7 @@ import type { RawItem } from "./collectors/types";
 
 const DEFAULT_ENRICH_LIMIT = 30;
 const DEFAULT_ENRICH_DELAY_MS = 500;
+const DEFAULT_RETENTION_DAYS = 30;
 
 function getPositiveIntEnv(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -127,15 +128,69 @@ async function upsertItem(
   return { articleId, isNew };
 }
 
+/**
+ * Builds a parameterized SQL expression returning the effective retention days
+ * for article alias `a` — honoring the longest retention across ALL sightings
+ * (and primary_source_id as fallback) so HN-first articles also covered by an
+ * RSS feed receive the RSS retention window.
+ */
+function buildRetentionDaysSql(defaultRetentionDays: number): {
+  sql: string;
+  params: unknown[];
+} {
+  const perSourceOverrides = RSS_FEEDS.filter(
+    (feed): feed is { sourceName: string; url: string; maxAgeDays: number } =>
+      typeof feed.maxAgeDays === "number" && feed.maxAgeDays > 0
+  );
+
+  const params: unknown[] = [defaultRetentionDays];
+  if (perSourceOverrides.length === 0) {
+    return { sql: `$1::int`, params };
+  }
+
+  const whenClauses: string[] = [];
+  for (const feed of perSourceOverrides) {
+    params.push(feed.sourceName, feed.maxAgeDays);
+    const nameIdx = params.length - 1;
+    const daysIdx = params.length;
+    whenClauses.push(`WHEN s_ret.name = $${nameIdx} THEN $${daysIdx}::int`);
+  }
+
+  const caseSql = `CASE ${whenClauses.join(" ")} ELSE $1::int END`;
+  const sql = `GREATEST(
+    COALESCE(
+      (SELECT MAX(${caseSql})
+       FROM sightings sg_ret
+       JOIN sources s_ret ON s_ret.id = sg_ret.source_id
+       WHERE sg_ret.article_id = a.id),
+      $1::int
+    ),
+    COALESCE(
+      (SELECT ${caseSql}
+       FROM sources s_ret
+       WHERE s_ret.id = a.primary_source_id),
+      $1::int
+    )
+  )`;
+
+  return { sql, params };
+}
+
 async function loadArticlesToEnrich(limit: number): Promise<ArticleToEnrich[]> {
+  const retentionDays = getPositiveIntEnv("RETENTION_DAYS", DEFAULT_RETENTION_DAYS);
+  const retention = buildRetentionDaysSql(retentionDays);
+  const limitIdx = retention.params.length + 1;
+
   const result = await query(
     `SELECT a.id, a.canonical_url, a.title, a.content
      FROM articles a
      LEFT JOIN summaries s ON s.article_id = a.id
      WHERE s.article_id IS NULL
+       AND COALESCE(a.published_at, a.first_seen_at)
+         >= NOW() - make_interval(days => ${retention.sql})
      ORDER BY a.first_seen_at DESC, a.id DESC
-     LIMIT $1`,
-    [limit]
+     LIMIT $${limitIdx}`,
+    [...retention.params, limit]
   );
 
   return result.rows.map((row) => ({
@@ -205,6 +260,50 @@ async function enrichPendingArticles(): Promise<{
   return { attempted: pending.length, succeeded, failed };
 }
 
+async function cleanupOldArticles(): Promise<number> {
+  const retentionDays = getPositiveIntEnv("RETENTION_DAYS", DEFAULT_RETENTION_DAYS);
+  const retention = buildRetentionDaysSql(retentionDays);
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const oldIdsResult = await client.query<{ id: string }>(
+      `SELECT a.id
+       FROM articles a
+       WHERE COALESCE(a.published_at, a.first_seen_at)
+         < NOW() - make_interval(days => ${retention.sql})`,
+      retention.params
+    );
+
+    const ids = oldIdsResult.rows.map((r) => r.id);
+    if (ids.length === 0) {
+      await client.query("COMMIT");
+      console.log(
+        `[pipeline] Cleanup: no articles past retention (${retentionDays}d default)`
+      );
+      return 0;
+    }
+
+    await client.query(`DELETE FROM sightings WHERE article_id = ANY($1::bigint[])`, [ids]);
+    await client.query(`DELETE FROM summaries WHERE article_id = ANY($1::bigint[])`, [ids]);
+    await client.query(`DELETE FROM article_topics WHERE article_id = ANY($1::bigint[])`, [ids]);
+    await client.query(`DELETE FROM articles WHERE id = ANY($1::bigint[])`, [ids]);
+
+    await client.query("COMMIT");
+    console.log(
+      `[pipeline] Cleanup: deleted ${ids.length} article(s) past retention (${retentionDays}d default)`
+    );
+    return ids.length;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("[pipeline] Cleanup failed:", err);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 async function runPipeline() {
   try {
     const sourceMap = await loadSourceMap();
@@ -235,6 +334,10 @@ async function runPipeline() {
     console.log(
       `[pipeline] Summary: items fetched=${items.length}, new articles=${newArticleIds.size}, existing articles updated=${existingArticleIds.size}, failed sources=${failedSources.length}`
     );
+
+    // Delete expired articles before enrichment so stale feed entries never
+    // consume LLM quota.
+    await cleanupOldArticles();
 
     const enrichStats = await enrichPendingArticles();
 

@@ -88,10 +88,21 @@ async function fetchFeed(
     });
   }
 
+  const baseMinDate = options.minPublishedDate ?? DEFAULT_MIN_PUBLISHED_DATE;
+  const effectiveMinDate =
+    typeof feed.maxAgeDays === "number" && feed.maxAgeDays > 0
+      ? new Date(
+          Math.max(
+            baseMinDate.getTime(),
+            Date.now() - feed.maxAgeDays * 86_400_000
+          )
+        )
+      : baseMinDate;
+
   return filterAndCapItems(
     items,
     options.maxItemsPerFeed ?? DEFAULT_MAX_ITEMS_PER_FEED,
-    options.minPublishedDate ?? DEFAULT_MIN_PUBLISHED_DATE
+    effectiveMinDate
   );
 }
 
